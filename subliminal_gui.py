@@ -762,7 +762,8 @@ class SubliminalEngine:
 
                 # Buscar siempre consulta todos los idiomas pedidos, aunque el vídeo
                 # ya tenga subtítulos: el usuario puede querer otra versión.
-                if not opts.search_only:
+                # «Sobrescribir» (force) también evita saltarse el vídeo.
+                if not opts.search_only and not opts.force:
                     try:
                         if not check_video(video, languages=languages, undefined=opts.single):
                             present = ", ".join(sorted(str(s) for s in video.subtitle_languages)) or "ninguno"
@@ -791,7 +792,9 @@ class SubliminalEngine:
                     saved_count += self._search_one(pool, video, languages)
                     continue
 
-                missing = languages - video.subtitle_languages
+                # Con «Sobrescribir» se vuelven a buscar todos los idiomas pedidos
+                # aunque ya existan subtítulos externos junto al vídeo.
+                missing = languages if opts.force else (languages - video.subtitle_languages)
                 if not missing:
                     self.log("dim", f"«{os.path.basename(path)}» ya tiene todos los idiomas pedidos.")
                     continue

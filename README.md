@@ -167,13 +167,32 @@ Firefox». Si no hay una sesión de Firefox válida, muestra el aviso para confi
 
 ## Pruebas
 
+Todas las pruebas usan `pytest` y el Python del venv de la app
+(`~/.local/share/subliminal-gui/venv/bin/python`).
+
 ```bash
-python3 -m pytest -q        # o: /ruta/al/venv/bin/python -m pytest -q
+# Suite completa: unitarias + funcionales locales (sin red; las "live" se omiten)
+python3 -m pytest -q
+
+# Solo pruebas funcionales locales (sin red): motor real + guardado real de .srt
+./tests/run_functional.sh
+
+# Pruebas funcionales + en vivo (red real; las de Subdivx usan la cookie configurada)
+./tests/run_functional.sh --live
 ```
 
-Las pruebas cubren el motor de la app, la configuración, la CLI, la selección de proveedores
-(incluida la casilla de Subdivx) y el proveedor Subdivx con respuestas HTTP simuladas
-(búsqueda AJAX/HTML, descarga directa o vía `bajar.php`, ZIP, Cloudflare, cookies).
+- **`tests/test_core.py` y `tests/test_subdivx.py`**: motor, configuración, CLI, proveedores
+  simulados, proveedor Subdivx (AJAX/HTML, descarga directa, ZIP/RAR, Cloudflare, cookies y
+  perfiles de Firefox), etc.
+- **`tests/test_funcional.py`** (marcador `functional`): pruebas funcionales sin red con el
+  motor real, escaneo real de vídeo, caché real, proveedor Subdivx (solo se simula su capa
+  HTTP) y escritura real del `.srt` en disco. Cubren descarga, omisión si ya existe `.srt`,
+  «Buscar» sin omitir, «Sobrescribir» y pista cuando un solo proveedor no da resultados.
+- **`tests/test_funcional_live.py`** (marcador `live`): pruebas en vivo contra OpenSubtitles
+  y Subdivx con un vídeo de prueba temporal (`Inception`), sin tocar tus archivos. Se omiten
+  salvo que se pase `--live` (o `SUBLIMINAL_LIVE_TESTS=1`).
+- `./tests/run_functional.sh` elige automáticamente el Python del venv de la app y admite
+  opciones extra de pytest (p. ej. `./tests/run_functional.sh --live -k subdivx`).
 
 ## Uso desde terminal
 
@@ -213,7 +232,8 @@ uninstall.sh                 Desinstalador
 data/subliminal-gui.svg      Icono
 docs/screenshot.png          Captura de la interfaz
 provider/                    Proveedor Subdivx para subliminal (subliminal-subdivx)
-tests/                       Pruebas de pytest
+tests/                       Pruebas de pytest (unitarias, funcionales y en vivo)
+tests/run_functional.sh      Script para ejecutar las pruebas funcionales
 LICENSE                      Licencia MIT
 ```
 
