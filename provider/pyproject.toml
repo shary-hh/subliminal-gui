@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "subliminal-subdivx"
+version = "0.2.0"
+description = "Proveedor Subdivx (subdivx.com) para subliminal: subtítulos en español"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+dependencies = ["subliminal>=2.0"]
+
+[project.entry-points."subliminal.providers"]
+subdivx = "subliminal_subdivx.provider:SubdivxProvider"
+
+[tool.setuptools]
+packages = ["subliminal_subdivx"]
