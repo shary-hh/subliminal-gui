@@ -591,6 +591,106 @@ def test_guardar_y_borrar_config_subdivx(tmp_path, monkeypatch):
     assert "SUBDIVX_USER_AGENT" not in gui.os.environ
 
 
+def test_renovar_cookie_subdivx_desde_firefox_si_caduco(tmp_path, monkeypatch):
+    import subliminal_subdivx
+
+    class FakeProvider:
+        server_url = "https://subdivx.com/"
+
+        def __init__(self, *, timeout=15, cookie=None, user_agent=None, max_results=40):
+            self.cookie = cookie
+
+        def initialize(self):
+            pass
+
+        def terminate(self):
+            pass
+
+        def _request(self, method, url, **kwargs):
+            if self.cookie == "cookie-nueva":
+                return object()
+            raise RuntimeError("Cloudflare 403")
+
+    monkeypatch.setattr(gui, "CONFIG_DIR", tmp_path)
+    monkeypatch.delenv("SUBDIVX_COOKIE", raising=False)
+    monkeypatch.delenv("SUBDIVX_USER_AGENT", raising=False)
+    (tmp_path / "subdivx_cookie.txt").write_text("cookie-vieja\n", encoding="utf-8")
+    monkeypatch.setattr(subliminal_subdivx, "SubdivxProvider", FakeProvider)
+    monkeypatch.setattr(
+        gui,
+        "import_subdivx_from_firefox",
+        lambda: ("cookie-nueva", "Firefox/162.0", "/perfiles/abc.default-release"),
+    )
+
+    message = gui.refresh_subdivx_cookie_if_needed()
+    assert "renovada automáticamente desde Firefox" in message
+    assert "abc.default-release" in message
+    assert (tmp_path / "subdivx_cookie.txt").read_text(encoding="utf-8").strip() == "cookie-nueva"
+    assert (tmp_path / "subdivx_user_agent.txt").read_text(encoding="utf-8").strip() == "Firefox/162.0"
+    assert gui.os.environ["SUBDIVX_COOKIE"] == "cookie-nueva"
+
+
+def test_renovar_cookie_subdivx_no_hace_nada_si_es_valida(tmp_path, monkeypatch):
+    import subliminal_subdivx
+
+    class FakeProvider:
+        server_url = "https://subdivx.com/"
+
+        def __init__(self, *, timeout=15, cookie=None, user_agent=None, max_results=40):
+            self.cookie = cookie
+
+        def initialize(self):
+            pass
+
+        def terminate(self):
+            pass
+
+        def _request(self, method, url, **kwargs):
+            if self.cookie == "cookie-buena":
+                return object()
+            raise RuntimeError("Cloudflare 403")
+
+    monkeypatch.setattr(gui, "CONFIG_DIR", tmp_path)
+    monkeypatch.delenv("SUBDIVX_USER_AGENT", raising=False)
+    # El entorno tenía una cookie antigua, pero el archivo tiene una válida
+    monkeypatch.setenv("SUBDIVX_COOKIE", "cookie-vieja")
+    (tmp_path / "subdivx_cookie.txt").write_text("cookie-buena\n", encoding="utf-8")
+    monkeypatch.setattr(subliminal_subdivx, "SubdivxProvider", FakeProvider)
+
+    def no_importar():
+        raise AssertionError("No debería importar de Firefox si la cookie guardada sirve")
+
+    monkeypatch.setattr(gui, "import_subdivx_from_firefox", no_importar)
+    assert gui.refresh_subdivx_cookie_if_needed() == ""
+    assert gui.os.environ["SUBDIVX_COOKIE"] == "cookie-buena"
+
+
+def test_renovar_cookie_subdivx_sin_firefox_no_rompe(tmp_path, monkeypatch):
+    import subliminal_subdivx
+
+    class FakeProvider:
+        server_url = "https://subdivx.com/"
+
+        def __init__(self, *, timeout=15, cookie=None, user_agent=None, max_results=40):
+            self.cookie = cookie
+
+        def initialize(self):
+            pass
+
+        def terminate(self):
+            pass
+
+        def _request(self, method, url, **kwargs):
+            raise RuntimeError("Cloudflare 403")
+
+    monkeypatch.setattr(gui, "CONFIG_DIR", tmp_path)
+    monkeypatch.delenv("SUBDIVX_COOKIE", raising=False)
+    (tmp_path / "subdivx_cookie.txt").write_text("cookie-vieja\n", encoding="utf-8")
+    monkeypatch.setattr(subliminal_subdivx, "SubdivxProvider", FakeProvider)
+    monkeypatch.setattr(gui, "import_subdivx_from_firefox", lambda: ("", "", ""))
+    assert gui.refresh_subdivx_cookie_if_needed() == ""
+
+
 def test_probar_conexion_subdivx_usa_cookie_y_ua(monkeypatch):
     calls = {}
 

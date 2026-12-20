@@ -155,6 +155,11 @@ También puedes escribir esos archivos a mano o usar las variables de entorno `S
 y `SUBDIVX_USER_AGENT`. La cookie caduca; si vuelve a fallar, repite los pasos. Esta
 limitación es del sitio, no del instalador ni de la app.
 
+Además, antes de cada búsqueda o descarga con Subdivx la app comprueba la cookie guardada; si
+Cloudflare la rechaza, **intenta renovarla automáticamente desde Firefox** (solo cookies de
+`subdivx.com`) y lo indica en el registro con «Cookie de Subdivx renovada automáticamente desde
+Firefox». Si no hay una sesión de Firefox válida, muestra el aviso para configurarla a mano.
+
 ## Pruebas
 
 ```bash

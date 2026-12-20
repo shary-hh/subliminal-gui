@@ -539,6 +539,58 @@ def test_subdivx_connection(cookie: str = "", user_agent: str = "", timeout: int
     return len(subtitles)
 
 
+def refresh_subdivx_cookie_if_needed() -> str:
+    """Comprueba la cookie guardada de Subdivx y la renueva desde Firefox si caducó.
+
+    Si la cookie guardada es rechazada por Cloudflare, intenta importar una nueva
+    del perfil de Firefox activo, la prueba y la guarda. Devuelve un mensaje para
+    el registro si se renovó, o cadena vacía si no hizo falta o no había forma.
+    """
+    ensure_bundled_providers()
+    from subliminal_subdivx import SubdivxProvider
+
+    saved_cookie = _read_text_file(subdivx_cookie_path())
+    saved_ua = _read_text_file(subdivx_user_agent_path())
+    current_cookie = saved_cookie or os.environ.get("SUBDIVX_COOKIE", "")
+    current_ua = saved_ua or os.environ.get("SUBDIVX_USER_AGENT", "")
+
+    def works(cookie: str, user_agent: str) -> bool:
+        provider = SubdivxProvider(
+            timeout=10,
+            cookie=cookie or None,
+            user_agent=user_agent or None,
+        )
+        provider.initialize()
+        try:
+            provider._request("GET", provider.server_url)
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+        finally:
+            provider.terminate()
+
+    if current_cookie and works(current_cookie, current_ua):
+        # Si había una cookie válida en el archivo pero el entorno tenía otra
+        # antigua, sincronizamos el entorno con la del archivo.
+        if saved_cookie and os.environ.get("SUBDIVX_COOKIE") not in (None, saved_cookie):
+            os.environ["SUBDIVX_COOKIE"] = saved_cookie
+            if saved_ua:
+                os.environ["SUBDIVX_USER_AGENT"] = saved_ua
+        return ""
+
+    try:
+        ff_cookie, ff_ua, profile = import_subdivx_from_firefox()
+    except Exception:  # noqa: BLE001
+        ff_cookie, ff_ua, profile = "", "", ""
+    if ff_cookie and works(ff_cookie, ff_ua):
+        save_subdivx_config(ff_cookie, ff_ua)
+        return (
+            "Cookie de Subdivx renovada automáticamente desde Firefox "
+            f"({Path(profile).name})."
+        )
+    return ""
+
+
 @dataclass
 class Options:
     paths: list[str] = field(default_factory=list)
@@ -648,6 +700,14 @@ class SubliminalEngine:
             self.log("error", "No hay proveedores de subtítulos disponibles.")
             self.emit("done", {"failed": True, "saved": 0, "videos": 0, "errors": 1})
             return
+
+        if SUBDIVX_PROVIDER in providers:
+            try:
+                renewed = refresh_subdivx_cookie_if_needed()
+            except Exception:  # noqa: BLE001
+                renewed = ""
+            if renewed:
+                self.log("info", renewed)
 
         self.log(
             "info",
@@ -877,6 +937,17 @@ def download_selected(selections, emit, stop_event: threading.Event) -> None:
     engine = SubliminalEngine(Options(), emit, stop_event)
     engine.configure_cache()
     ensure_bundled_providers()
+
+    if any(
+        getattr(item.get("subtitle"), "provider_name", "") == SUBDIVX_PROVIDER
+        for item in selections
+    ):
+        try:
+            renewed = refresh_subdivx_cookie_if_needed()
+        except Exception:  # noqa: BLE001
+            renewed = ""
+        if renewed:
+            emit("log", "info", renewed)
 
     # se agrupa por vídeo para guardar todos sus subtítulos de una vez
     by_video: dict[int, tuple[Any, list[Any], list[str]]] = {}
