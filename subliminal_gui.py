@@ -34,6 +34,7 @@ import tempfile
 import threading
 import time
 import traceback
+import warnings
 from dataclasses import dataclass, field, asdict
 from datetime import timedelta
 from pathlib import Path
@@ -1063,7 +1064,15 @@ try:
 
     gi.require_version("Gtk", "3.0")
     gi.require_version("Gdk", "3.0")
-    from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+    # PyGObject del sistema avisa de un alias interno obsoleto de GLib que no
+    # usamos; se silencia para no ensuciar la salida de la app ni de pytest.
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message="GLib\\.unix_signal_add_full is deprecated.*",
+            category=DeprecationWarning,
+        )
+        from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 except (ImportError, ValueError) as exc:  # pragma: no cover
     sys.stderr.write(
         "Subliminal GUI necesita PyGObject y GTK3.\n"
