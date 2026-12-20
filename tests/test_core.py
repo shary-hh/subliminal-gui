@@ -221,6 +221,13 @@ def test_subtitle_description_limpia_html_y_recorta():
 
     assert gui.subtitle_description(ConRelease()) == "YIFY"
 
+    class ComoOpenSubtitlesCom:
+        release = "The End of Oak Street 2026 1080P WEB H264-POKE"
+
+    assert gui.subtitle_description(ComoOpenSubtitlesCom()) == (
+        "The End of Oak Street 2026 1080P WEB H264-POKE"
+    )
+
     class Vacio:
         pass
 

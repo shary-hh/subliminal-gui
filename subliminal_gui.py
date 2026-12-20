@@ -1065,7 +1065,15 @@ NO_MOVIES_STATUS = "Añade un vídeo o carpeta para empezar"
 def subtitle_description(subtitle) -> str:
     """Texto corto y legible para identificar un resultado en la tabla."""
     text = ""
-    for attribute in ("description", "title", "release_group", "filename"):
+    for attribute in (
+        "description",
+        "title",
+        "release",
+        "filename",
+        "file_name",
+        "release_group",
+        "info",
+    ):
         value = getattr(subtitle, attribute, None)
         if value:
             text = str(value)
