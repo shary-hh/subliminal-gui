@@ -83,6 +83,11 @@ El botón **Buscar** consulta los proveedores sin descargar nada y rellena la pe
 y una **descripción** del resultado para distinguir versiones. Selecciona una o varias filas y
 pulsa **Descargar seleccionados** (o haz doble clic en una fila para descargarla directamente).
 
+**Buscar** consulta siempre los proveedores, aunque el vídeo ya tenga un subtítulo en ese
+idioma: así puedes ver otras versiones disponibles (p. ej. latino frente a España). Al pulsar
+**Descargar subtítulos**, en cambio, los vídeos que ya tienen el idioma pedido se omiten salvo
+que marques «Sobrescribir».
+
 ### Opciones avanzadas (pestaña «Opciones»)
 
 Los ajustes avanzados están en la pestaña **Opciones** (también accesible desde el menú

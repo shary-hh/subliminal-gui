@@ -557,6 +557,22 @@ def test_busqueda_lista_resultados_ordenados(tmp_path, fake_subliminal):
     assert not any(n == "download_best_subtitles" for n, _ in FakePool.calls)
 
 
+def test_busqueda_no_omite_video_con_subtitulos_existentes(tmp_path, fake_subliminal):
+    """Buscar debe consultar proveedores aunque el vídeo ya tenga subtítulos."""
+    fake_subliminal["videos"] = {}
+    fake_subliminal["check_video"] = False  # como si ya tuviera subtítulos en español
+    sub = FakeSubtitle(language="es")
+    FakePool.candidates = [sub]
+    rec = run_engine(make_opts(tmp_path, search_only=True))
+
+    assert rec.done["search"] is True
+    assert rec.done["saved"] == 1
+    found = rec.by_kind("found")
+    assert len(found) == 1 and found[0][2] == sub.score
+    assert any(name == "list_subtitles" for name, _ in FakePool.calls)
+    assert not any("omitido" in texto for _, texto in rec.by_kind("log"))
+
+
 def test_busqueda_sin_resultados(tmp_path, fake_subliminal):
     fake_subliminal["videos"] = {}
     FakePool.candidates = []

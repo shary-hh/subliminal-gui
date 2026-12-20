@@ -695,16 +695,19 @@ class SubliminalEngine:
                 except Exception:
                     pass
 
-                try:
-                    if not check_video(video, languages=languages, undefined=opts.single):
-                        present = ", ".join(sorted(str(s) for s in video.subtitle_languages)) or "ninguno"
-                        self.log(
-                            "dim",
-                            f"«{os.path.basename(path)}» omitido: ya tiene subtítulos ({present}).",
-                        )
-                        continue
-                except Exception:
-                    pass
+                # Buscar siempre consulta todos los idiomas pedidos, aunque el vídeo
+                # ya tenga subtítulos: el usuario puede querer otra versión.
+                if not opts.search_only:
+                    try:
+                        if not check_video(video, languages=languages, undefined=opts.single):
+                            present = ", ".join(sorted(str(s) for s in video.subtitle_languages)) or "ninguno"
+                            self.log(
+                                "dim",
+                                f"«{os.path.basename(path)}» omitido: ya tiene subtítulos ({present}).",
+                            )
+                            continue
+                    except Exception:
+                        pass
 
                 try:
                     refine(
@@ -716,17 +719,18 @@ class SubliminalEngine:
                 except Exception as exc:  # noqa: BLE001
                     self.log("debug", f"Refinado parcial para «{os.path.basename(path)}»: {exc}")
 
+                if opts.search_only:
+                    saved_count += self._search_one(pool, video, languages)
+                    continue
+
                 missing = languages - video.subtitle_languages
                 if not missing:
                     self.log("dim", f"«{os.path.basename(path)}» ya tiene todos los idiomas pedidos.")
                     continue
 
-                if opts.search_only:
-                    saved_count += self._search_one(pool, video, missing)
-                else:
-                    saved_count += self._download_one(
-                        pool, video, languages, missing, save_subtitles, get_scores
-                    )
+                saved_count += self._download_one(
+                    pool, video, languages, missing, save_subtitles, get_scores
+                )
 
         finally:
             failed = sorted(getattr(pool, "failed_providers", set()) or ())
