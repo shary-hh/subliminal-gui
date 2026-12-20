@@ -1131,6 +1131,7 @@ PROVIDER_INFO: dict[str, str] = {
     "subtitulamos": "series en español",
     "tvsubtitles": "series",
     "bsplayer": "catálogo internacional",
+    "subdivx": "subtítulos en español (subdivx.com)",
 }
 
 NO_MOVIES_STATUS = "Añade un vídeo o carpeta para empezar"
@@ -2412,17 +2413,26 @@ class SubliminalWindow(Gtk.ApplicationWindow):
 
     def _show_providers_dialog(self) -> None:
         """Diálogo con casillas para elegir proveedores sin memorizar nombres."""
-        available = available_providers(use_subdivx=False)
+        all_available = available_providers()
+        has_subdivx = SUBDIVX_PROVIDER in all_available
+        others_available = [p for p in all_available if p != SUBDIVX_PROVIDER]
         raw = self.providers_entry.get_text().strip()
         current = [p.strip() for p in re.split(r"[,\s]+", raw) if p.strip()]
-        current = [p for p in current if p != SUBDIVX_PROVIDER]
-        all_selected = not raw
-        extra = [p for p in current if p not in available]
-        names = list(available) + extra
+        subdivx_active = (
+            bool(self.subdivx_available and self.subdivx_check.get_active())
+            or SUBDIVX_PROVIDER in current
+        )
+        current_other = [p for p in current if p != SUBDIVX_PROVIDER]
+        # Lista vacía = todos los proveedores disponibles (salvo que Subdivx esté desmarcado)
+        all_others = not raw or (
+            raw == SUBDIVX_PROVIDER and not subdivx_active
+        )
+        extra = [p for p in current_other if p not in others_available]
+        names = ([SUBDIVX_PROVIDER] if has_subdivx else []) + others_available + extra
 
         dialog = Gtk.Dialog(title="Elegir proveedores", transient_for=self, modal=True)
         dialog.add_buttons("Cancelar", Gtk.ResponseType.CANCEL, "Aplicar", Gtk.ResponseType.OK)
-        dialog.set_default_size(540, 460)
+        dialog.set_default_size(560, 500)
         dialog.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
         dialog.set_default_response(Gtk.ResponseType.OK)
 
@@ -2436,18 +2446,18 @@ class SubliminalWindow(Gtk.ApplicationWindow):
         intro = Gtk.Label()
         intro.set_markup(
             "<b>Marca los proveedores que quieres consultar.</b>\n"
-            "Si los marcas todos se usarán todos los disponibles (incluido Subdivx si su "
-            "casilla está activa). Para usar solo Subdivx, desmarca todos los demás."
+            "Si los marcas todos se usarán todos los disponibles. Para usar solo Subdivx, "
+            "pulsa «Quitar todos» y marca únicamente subdivx."
         )
         intro.set_line_wrap(True)
         intro.set_xalign(0)
-        intro.set_max_width_chars(70)
+        intro.set_max_width_chars(74)
         area.pack_start(intro, False, False, 0)
 
         scroller = Gtk.ScrolledWindow()
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroller.set_shadow_type(Gtk.ShadowType.IN)
-        scroller.set_min_content_height(220)
+        scroller.set_min_content_height(270)
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         inner.set_margin_top(8)
         inner.set_margin_bottom(8)
@@ -2458,7 +2468,10 @@ class SubliminalWindow(Gtk.ApplicationWindow):
             description = PROVIDER_INFO.get(name, "")
             label = f"{name} — {description}" if description else name
             check = Gtk.CheckButton(label=label)
-            check.set_active(all_selected or name in current)
+            if name == SUBDIVX_PROVIDER:
+                check.set_active(subdivx_active)
+            else:
+                check.set_active(all_others or name in current_other)
             checks[name] = check
             inner.pack_start(check, False, False, 0)
         scroller.add(inner)
@@ -2471,7 +2484,9 @@ class SubliminalWindow(Gtk.ApplicationWindow):
         select_none.connect("clicked", lambda *_: [c.set_active(False) for c in checks.values()])
         quick_row.pack_start(select_all, False, False, 0)
         quick_row.pack_start(select_none, False, False, 0)
-        hint = Gtk.Label(label="Subdivx se controla con su propia casilla en Opciones.")
+        hint = Gtk.Label(
+            label="Subdivx se sincroniza con la casilla «Incluir Subdivx» de Opciones."
+        )
         hint.set_xalign(0)
         hint.set_line_wrap(True)
         hint.get_style_context().add_class("empty-state")
@@ -2485,17 +2500,20 @@ class SubliminalWindow(Gtk.ApplicationWindow):
                 return
             selected = [name for name, check in checks.items() if check.get_active()]
             if not selected:
-                if not self.subdivx_check.get_active():
-                    dialog.destroy()
-                    self._alert(
-                        "Selecciona al menos un proveedor o activa «Incluir Subdivx» en Opciones."
-                    )
-                    return
-                self.providers_entry.set_text(SUBDIVX_PROVIDER)
-            elif selected == available:
+                dialog.destroy()
+                self._alert("Selecciona al menos un proveedor.")
+                return
+            selected_subdivx = SUBDIVX_PROVIDER in selected
+            selected_other = [name for name in selected if name != SUBDIVX_PROVIDER]
+            if has_subdivx and self.subdivx_available:
+                self.subdivx_check.set_active(selected_subdivx)
+            if selected_other == others_available:
+                # todos los proveedores generales: lista vacía (y la casilla decide Subdivx)
                 self.providers_entry.set_text("")
+            elif not selected_other:
+                self.providers_entry.set_text(SUBDIVX_PROVIDER)
             else:
-                self.providers_entry.set_text(", ".join(selected))
+                self.providers_entry.set_text(", ".join(selected_other))
             dialog.destroy()
             return
 

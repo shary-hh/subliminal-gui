@@ -97,7 +97,9 @@ no se desborde.
 - **Proveedores**: lista separada por comas; vacío = todos los disponibles
   (`addic7ed`, `gestdown`, `napiprojekt`, `opensubtitles`, `opensubtitlescom`, `podnapisi`,
   `subdivx`, `subtis`, `subtitulamos`, `tvsubtitles`). El botón **«Elegir proveedores…»** abre
-  una lista con casillas y una descripción de cada uno, sin necesidad de recordar los nombres.
+  una lista con casillas y una descripción de cada uno (incluido **subdivx**), sin necesidad de
+  recordar los nombres. La casilla de Subdivx de esa lista y la de **«Incluir Subdivx»** se
+  mantienen sincronizadas.
 - **Incluir Subdivx (subtítulos en español · subdivx.com)**: casilla marcada por defecto.
   Añade el proveedor `subdivx` a los que escribas en la lista (o a todos si la dejas vacía).
   Desmárcala para excluir Subdivx; por ejemplo, si solo quieres proveedores internacionales.
