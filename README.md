@@ -167,12 +167,14 @@ Firefox». Si no hay una sesión de Firefox válida, muestra el aviso para confi
 
 ## Pruebas
 
-Todas las pruebas usan `pytest` y el Python del venv de la app
-(`~/.local/share/subliminal-gui/venv/bin/python`).
+Las dependencias de la app (`subliminal`, `babelfish`, etc.) viven en el venv de la app
+(`~/.local/share/subliminal-gui/venv`). Puedes lanzar las pruebas de cualquiera de estas formas:
 
 ```bash
-# Suite completa: unitarias + funcionales locales (sin red; las "live" se omiten)
-python3 -m pytest -q
+# Suite completa: unitarias + persistencia + funcionales locales (las "live" se omiten)
+./run_tests.sh -q
+python3 -m pytest -q              # también funciona: conftest reejecuta con el venv de la app
+~/.local/share/subliminal-gui/venv/bin/python -m pytest -q
 
 # Solo pruebas funcionales locales (sin red): motor real + guardado real de .srt
 ./tests/run_functional.sh
@@ -180,6 +182,11 @@ python3 -m pytest -q
 # Pruebas funcionales + en vivo (red real; las de Subdivx usan la cookie configurada)
 ./tests/run_functional.sh --live
 ```
+
+Si usas `python3 -m pytest` (o `pytest`) con el Python del sistema, `tests/conftest.py`
+detecta que faltan `subliminal`/`babelfish` y añade automáticamente el `site-packages` del venv
+de la app a `sys.path`, así que las pruebas funcionan sin activar el venv. Si el venv no existe,
+ejecuta antes `./install.sh`.
 
 - **`tests/test_core.py` y `tests/test_subdivx.py`**: motor, configuración, CLI, proveedores
   simulados, proveedor Subdivx (AJAX/HTML, descarga directa, ZIP/RAR, Cloudflare, cookies y
@@ -233,6 +240,7 @@ menú de aplicaciones.
 subliminal_gui.py            Aplicación GTK3 + motor de búsqueda/descarga
 install.sh                   Instalador completo (dependencias + app + Subdivx + Nemo)
 uninstall.sh                 Desinstalador
+run_tests.sh                 Ejecuta toda la suite de pruebas con el venv de la app
 data/subliminal-gui.svg      Icono
 docs/screenshot.png          Captura de la interfaz
 provider/                    Proveedor Subdivx para subliminal (subliminal-subdivx)
