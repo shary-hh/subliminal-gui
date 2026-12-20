@@ -184,6 +184,10 @@ python3 -m pytest -q
 - **`tests/test_core.py` y `tests/test_subdivx.py`**: motor, configuración, CLI, proveedores
   simulados, proveedor Subdivx (AJAX/HTML, descarga directa, ZIP/RAR, Cloudflare, cookies y
   perfiles de Firefox), etc.
+- **`tests/test_persistencia.py`**: persistencia de `settings.json` (todos los ajustes,
+  Unicode, guardado atómico, archivo ausente/corrupto/vacío, JSON que no es objeto, claves
+  parciales o desconocidas, tipos inválidos) y de la cookie/User-Agent de Subdivx entre
+  reinicios (guardar, sobrescribir y borrar).
 - **`tests/test_funcional.py`** (marcador `functional`): pruebas funcionales sin red con el
   motor real, escaneo real de vídeo, caché real, proveedor Subdivx (solo se simula su capa
   HTTP) y escritura real del `.srt` en disco. Cubren descarga, omisión si ya existe `.srt`,

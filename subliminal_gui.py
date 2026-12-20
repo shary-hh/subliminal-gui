@@ -168,8 +168,34 @@ class Settings:
             raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
         except Exception:
             return cls()
-        known = {f for f in cls.__dataclass_fields__}  # type: ignore[attr-defined]
-        return cls(**{k: v for k, v in raw.items() if k in known})
+        if not isinstance(raw, dict):
+            return cls()
+
+        # Se ignoran claves desconocidas y valores con tipo inválido (se usa el
+        # valor por defecto de ese campo) para no romper la app con un archivo
+        # de configuración editado a mano o de una versión futura.
+        defaults = cls()
+        values: dict[str, Any] = {}
+        for name in cls.__dataclass_fields__:  # type: ignore[attr-defined]
+            if name not in raw:
+                continue
+            value = raw[name]
+            default = getattr(defaults, name)
+            if isinstance(default, bool):
+                if isinstance(value, bool):
+                    values[name] = value
+            elif isinstance(default, int):
+                if isinstance(value, int) and not isinstance(value, bool):
+                    values[name] = value
+            elif isinstance(default, str):
+                if isinstance(value, str):
+                    values[name] = value
+            elif isinstance(default, list):
+                if isinstance(value, list) and all(isinstance(item, str) for item in value):
+                    values[name] = list(value)
+            else:
+                values[name] = value
+        return cls(**values)
 
     def save(self) -> None:
         CONFIG_DIR.mkdir(parents=True, exist_ok=True)
