@@ -13,6 +13,14 @@ dist/
 *.dbm.dir
 *.dbm.dat
 
+# Credenciales y cookies locales (nunca subir al repositorio)
+.env
+.env.*
+subdivx_cookie.txt
+subdivx_user_agent.txt
+*.cookie
+*.local
+
 # Editores / sistema
 .idea/
 .vscode/
