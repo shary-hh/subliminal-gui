@@ -346,6 +346,8 @@ def test_descarga_basica_guarda_y_reporta(tmp_path, fake_subliminal):
     FakePool.candidates = [sub]
     rec = run_engine(make_opts(tmp_path))
 
+    # los subtítulos incrustados en el vídeo no deben contar como existentes
+    assert fake_subliminal["embedded"][-1]["embedded_subtitles"] is False
     assert rec.done == {"cancelled": False, "saved": 1, "videos": 1, "errors": 0, "search": False}
     saved_msgs = rec.by_kind("saved")
     assert saved_msgs == [(f"{tmp_path / 'Test.Movie.2020.1080p'}.es.srt", "es")]

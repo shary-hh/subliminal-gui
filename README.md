@@ -115,8 +115,10 @@ proveedores en `~/.cache/subliminal-gui/`.
 
 > Consejo: el nombre del archivo debe ser reconocible (título, año y, en series,
 > `TemporadaEpisodio`, p. ej. `The.Big.Bang.Theory.S05E18.HDTV.x264-LOL.mp4`) para que las
-> búsquedas acierten. Si un vídeo ya tiene subtítulos en el idioma pedido, se omite salvo que
-> marques «Sobrescribir».
+> búsquedas acierten. Si un vídeo ya tiene un subtítulo externo (`.srt`, `.ass`, …) junto a él
+> en el idioma pedido, se omite salvo que marques «Sobrescribir». Los subtítulos
+> **incrustados dentro del vídeo** (pistas embebidas en el `.mkv`) no impiden la descarga de
+> un subtítulo externo. Funciona igual en discos externos (exFAT, NTFS, etc.).
 
 ## Proveedor Subdivx (subdivx.com)
 
@@ -229,6 +231,9 @@ LICENSE                      Licencia MIT
 - **«No se pudo extraer el subtítulo del archivo RAR»**: Subdivx sirve muchos subtítulos
   dentro de un `.rar`. Instala una herramienta de extracción: `sudo apt install unrar-free`
   (o `p7zip-full`, o `unrar`); la app usa automáticamente `unrar`, `7z`, `7za` o `bsdtar`.
+- **El registro dice «ya tiene todos los idiomas pedidos» y no descarga**: antes se contaban
+  como existentes los subtítulos incrustados en el vídeo; ya no. Si ocurre con un `.srt`
+  externo junto al vídeo, marca «Sobrescribir» o mueve ese archivo.
 - **Subtítulos con caracteres raros**: en la pestaña Opciones elige codificación `utf-8`.
 - **Error de permisos al instalar**: el instalador necesita `sudo` solo para instalar paquetes
   del sistema con `apt`; el resto se instala en tu carpeta personal.

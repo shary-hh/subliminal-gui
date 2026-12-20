@@ -710,11 +710,14 @@ class SubliminalEngine:
                         pass
 
                 try:
+                    # Los subtítulos incrustados (embebidos) en el vídeo no deben impedir
+                    # descargar un .srt externo: solo se omiten los que ya existen junto
+                    # al vídeo (comprobado antes con check_video).
                     refine(
                         video,
                         languages=languages,
                         providers=providers,
-                        embedded_subtitles=not opts.force,
+                        embedded_subtitles=False,
                     )
                 except Exception as exc:  # noqa: BLE001
                     self.log("debug", f"Refinado parcial para «{os.path.basename(path)}»: {exc}")
