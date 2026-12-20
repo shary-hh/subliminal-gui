@@ -216,13 +216,20 @@ def ensure_bundled_providers() -> bool:
         return False
 
 
+#: Proveedores de subliminal que la app no ofrece por defecto: requieren cuenta y
+#: sin credenciales tardan mucho y devuelven resultados poco fiables.
+PROVIDERS_EXCLUDED_BY_DEFAULT = {"opensubtitlescom"}
+
+
 def available_providers(use_subdivx: bool = True) -> list[str]:
     """Lista de proveedores habilitados por defecto, con o sin Subdivx."""
     ensure_bundled_providers()
     try:
         from subliminal.extensions import get_default_providers
 
-        providers = list(get_default_providers())
+        providers = [
+            p for p in get_default_providers() if p not in PROVIDERS_EXCLUDED_BY_DEFAULT
+        ]
     except Exception:  # noqa: BLE001
         return []
     if not use_subdivx:
@@ -683,8 +690,6 @@ class SubliminalEngine:
             scan_video,
         )
         from subliminal.core import search_external_subtitles
-        from subliminal.extensions import get_default_providers
-
         opts = self.options
         self.configure_cache()
         ensure_bundled_providers()
@@ -695,7 +700,7 @@ class SubliminalEngine:
             self.emit("done", {"failed": True, "saved": 0, "videos": 0, "errors": 1})
             return
 
-        providers = opts.providers or get_default_providers()
+        providers = opts.providers or available_providers()
         if not providers:
             self.log("error", "No hay proveedores de subtítulos disponibles.")
             self.emit("done", {"failed": True, "saved": 0, "videos": 0, "errors": 1})
@@ -841,7 +846,7 @@ class SubliminalEngine:
             return 0
 
         if not subtitles:
-            self.log("dim", f"Sin resultados para «{name}».")
+            self.log("dim", f"Sin resultados para «{name}».{self._no_results_hint()}")
             return 0
 
         scored = []
@@ -858,6 +863,17 @@ class SubliminalEngine:
         self.log("ok", f"«{name}»: {len(scored)} resultado(s) encontrados.")
         return len(scored)
 
+    def _no_results_hint(self) -> str:
+        """Sugerencia cuando se buscó con un único proveedor y no hubo resultados."""
+        providers = self.options.providers
+        if providers and len(providers) == 1:
+            otro = "opensubtitles" if providers[0] != "opensubtitles" else "subdivx"
+            return (
+                " Prueba a añadir más proveedores en Opciones → «Elegir proveedores…» "
+                f"(p. ej. {otro})."
+            )
+        return ""
+
     def _download_one(self, pool, video, languages, missing, save_subtitles, get_scores) -> int:
         from subliminal.score import compute_score
 
@@ -869,7 +885,7 @@ class SubliminalEngine:
             return 0
 
         if not candidates:
-            self.log("dim", f"Sin subtítulos para «{name}».")
+            self.log("dim", f"Sin subtítulos para «{name}».{self._no_results_hint()}")
             return 0
 
         try:
@@ -932,7 +948,6 @@ class SubliminalEngine:
 def download_selected(selections, emit, stop_event: threading.Event) -> None:
     """Descarga una lista de resultados elegidos a mano en la pestaña de resultados."""
     from subliminal import AsyncProviderPool, save_subtitles
-    from subliminal.extensions import get_default_providers
 
     engine = SubliminalEngine(Options(), emit, stop_event)
     engine.configure_cache()
@@ -959,7 +974,7 @@ def download_selected(selections, emit, stop_event: threading.Event) -> None:
         by_video[key][2].append(item["options"].subtitle_format or "")
 
     saved_total = 0
-    providers = get_default_providers()
+    providers = available_providers()
     pool = AsyncProviderPool(max_workers=6, providers=providers)
     try:
         for video, subtitles, _formats in by_video.values():
@@ -1125,7 +1140,6 @@ PROVIDER_INFO: dict[str, str] = {
     "gestdown": "subtítulos de series",
     "napiprojekt": "catálogo polaco",
     "opensubtitles": "gran catálogo internacional",
-    "opensubtitlescom": "requiere cuenta de OpenSubtitles.com",
     "podnapisi": "catálogo internacional",
     "subtis": "subtítulos en español",
     "subtitulamos": "series en español",
@@ -1486,7 +1500,7 @@ class SubliminalWindow(Gtk.ApplicationWindow):
         self.providers_entry.set_hexpand(True)
         self.providers_entry.set_tooltip_text(
             "Nombres separados por comas: addic7ed, gestdown, napiprojekt, opensubtitles, "
-            "opensubtitlescom, podnapisi, subdivx, subtis, subtitulamos, tvsubtitles. "
+            "podnapisi, subdivx, subtis, subtitulamos, tvsubtitles. "
             "Déjalo vacío para usar todos los disponibles."
         )
         self.providers_entry.get_accessible().set_name("Proveedores")

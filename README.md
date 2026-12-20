@@ -95,8 +95,11 @@ Los ajustes avanzados están en la pestaña **Opciones** (también accesible des
 no se desborde.
 
 - **Proveedores**: lista separada por comas; vacío = todos los disponibles
-  (`addic7ed`, `gestdown`, `napiprojekt`, `opensubtitles`, `opensubtitlescom`, `podnapisi`,
-  `subdivx`, `subtis`, `subtitulamos`, `tvsubtitles`). El botón **«Elegir proveedores…»** abre
+  (`addic7ed`, `gestdown`, `napiprojekt`, `opensubtitles`, `podnapisi`, `subdivx`, `subtis`,
+  `subtitulamos`, `tvsubtitles`). `opensubtitlescom` (OpenSubtitles.com) no se ofrece por
+  defecto porque requiere cuenta y sin ella es lento y devuelve resultados poco fiables; en su
+  lugar está `opensubtitles` (OpenSubtitles.org), que funciona sin cuenta. El botón
+  **«Elegir proveedores…»** abre
   una lista con casillas y una descripción de cada uno (incluido **subdivx**), sin necesidad de
   recordar los nombres. La casilla de Subdivx de esa lista y la de **«Incluir Subdivx»** se
   mantienen sincronizadas.
@@ -232,9 +235,12 @@ LICENSE                      Licencia MIT
   `~/.config/subliminal-gui/subdivx_cookie.txt` o en `SUBDIVX_COOKIE` (ver
   [Proveedor Subdivx](#proveedor-subdivx-subdivxcom)). Mientras tanto puedes desmarcar la
   casilla de Subdivx y usar los demás proveedores.
-- **`opensubtitlescom` no descarga**: ese proveedor requiere usuario y contraseña; el resto
-  funciona sin cuenta. Puedes excluirlo dejando en Proveedores solo los que quieras
-  (p. ej. `opensubtitles,podnapisi,gestdown,tvsubtitles,subtitulamos`).
+- **«Sin subtítulos» con un solo proveedor**: si buscas solo en Subdivx y la película o
+  documental no está allí, añade `opensubtitles` en **Opciones → «Elegir proveedores…»** (o
+  escribe `opensubtitles, subdivx` en Proveedores). El registro te lo recuerda cuando no hay
+  resultados.
+- **`opensubtitlescom` no descarga**: ese proveedor requiere usuario y contraseña, por eso la
+  app no lo ofrece por defecto; `opensubtitles` (OpenSubtitles.org) sí funciona sin cuenta.
 - **«No se pudo extraer el subtítulo del archivo RAR»**: Subdivx sirve muchos subtítulos
   dentro de un `.rar`. Instala una herramienta de extracción: `sudo apt install unrar-free`
   (o `p7zip-full`, o `unrar`); la app usa automáticamente `unrar`, `7z`, `7za` o `bsdtar`.
