@@ -204,6 +204,29 @@ def test_human_size(num, texto):
     assert gui.human_size(num) == texto
 
 
+def test_subtitle_description_limpia_html_y_recorta():
+    class ConHtml:
+        description = "<b>Inception</b> <font color='red'>2010</font>  1080p &amp; más"
+
+    assert gui.subtitle_description(ConHtml()) == "Inception 2010 1080p & más"
+
+    class Larga:
+        description = "x" * 200
+
+    recortada = gui.subtitle_description(Larga())
+    assert len(recortada) == 130 and recortada.endswith("…")
+
+    class ConRelease:
+        release_group = "YIFY"
+
+    assert gui.subtitle_description(ConRelease()) == "YIFY"
+
+    class Vacio:
+        pass
+
+    assert gui.subtitle_description(Vacio()) == ""
+
+
 def test_options_defaults():
     opts = gui.Options()
     assert opts.search_only is False

@@ -60,7 +60,8 @@ Funciona con archivos de vídeo (`.mp4`, `.mkv`, `.avi`, `.mov`, `.m4v`, `.webm`
 1. **Vídeos**: añade archivos o carpetas con los botones o arrástralos a la ventana. Cada vez
    que añades películas nuevas se **limpia la lista anterior** (y los resultados de búsquedas
    previas) para no mezclar títulos; si seleccionas varios archivos a la vez se añaden todos.
-   También se pueden quitar seleccionándolos y pulsando `Supr` o «Quitar».
+   También se pueden quitar seleccionándolos y pulsando `Supr` o «Quitar». **«Limpiar»** pide
+   confirmación antes de vaciar la lista y los resultados (no borra archivos).
    Si la app ya está abierta y lanzas otra película desde Nemo (clic derecho), la ventana se
    reutiliza, se limpia el historial y se carga la película nueva.
 2. **Idiomas**: pulsa uno o varios botones (Español, Español ES, Latinoamérica, Inglés, …) o
@@ -78,8 +79,9 @@ mensaje, el estado final se colorea (verde/amarillo/rojo) y las pestañas cambia
 ### Buscar y elegir a mano
 
 El botón **Buscar** consulta los proveedores sin descargar nada y rellena la pestaña
-**Resultados** con el vídeo, idioma, proveedor, puntuación y si es un subtítulo para sordos (HI).
-Selecciona una o varias filas y pulsa **Descargar seleccionados**.
+**Resultados** con el vídeo, idioma, proveedor, puntuación, si es un subtítulo para sordos (HI)
+y una **descripción** del resultado para distinguir versiones. Selecciona una o varias filas y
+pulsa **Descargar seleccionados** (o haz doble clic en una fila para descargarla directamente).
 
 ### Opciones avanzadas (pestaña «Opciones»)
 
@@ -89,7 +91,8 @@ no se desborde.
 
 - **Proveedores**: lista separada por comas; vacío = todos los disponibles
   (`addic7ed`, `gestdown`, `napiprojekt`, `opensubtitles`, `opensubtitlescom`, `podnapisi`,
-  `subdivx`, `subtis`, `subtitulamos`, `tvsubtitles`).
+  `subdivx`, `subtis`, `subtitulamos`, `tvsubtitles`). El botón **«Elegir proveedores…»** abre
+  una lista con casillas y una descripción de cada uno, sin necesidad de recordar los nombres.
 - **Incluir Subdivx (subtítulos en español · subdivx.com)**: casilla marcada por defecto.
   Añade el proveedor `subdivx` a los que escribas en la lista (o a todos si la dejas vacía).
   Desmárcala para excluir Subdivx; por ejemplo, si solo quieres proveedores internacionales.

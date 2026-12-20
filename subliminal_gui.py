@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import configparser
+import html as html_lib
 import json
 import logging
 import os
@@ -1000,6 +1001,7 @@ APP_CSS = b"""
     background-color: @theme_selected_bg_color;
     border-color: @theme_selected_bg_color;
     color: @theme_selected_fg_color;
+    font-weight: 700;
     box-shadow: none;
     text-shadow: none;
 }
@@ -1038,6 +1040,41 @@ LOG_COLORS_DARK = {
     "debug": "#8b949e",
     "time": "#9aa0a6",
 }
+
+
+PROVIDER_INFO: dict[str, str] = {
+    "addic7ed": "series y películas, varios idiomas",
+    "gestdown": "subtítulos de series",
+    "napiprojekt": "catálogo polaco",
+    "opensubtitles": "gran catálogo internacional",
+    "opensubtitlescom": "requiere cuenta de OpenSubtitles.com",
+    "podnapisi": "catálogo internacional",
+    "subtis": "subtítulos en español",
+    "subtitulamos": "series en español",
+    "tvsubtitles": "series",
+    "bsplayer": "catálogo internacional",
+}
+
+NO_MOVIES_STATUS = "Añade un vídeo o carpeta para empezar"
+
+
+def subtitle_description(subtitle) -> str:
+    """Texto corto y legible para identificar un resultado en la tabla."""
+    text = ""
+    for attribute in ("description", "title", "release_group", "filename"):
+        value = getattr(subtitle, attribute, None)
+        if value:
+            text = str(value)
+            break
+    if not text:
+        return ""
+    text = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", text)
+    text = re.sub(r"(?s)<[^>]+>", " ", text)
+    text = html_lib.unescape(text)
+    text = " ".join(text.split())
+    if len(text) > 130:
+        text = text[:129].rstrip() + "…"
+    return text
 
 
 def human_size(num: float) -> str:
@@ -1324,7 +1361,7 @@ class SubliminalWindow(Gtk.ApplicationWindow):
         scroller.add(flow)
 
         custom_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        custom_label = Gtk.Label(label="Otros:")
+        custom_label = Gtk.Label(label="Otros idiomas:")
         custom_label.set_xalign(0)
         self.custom_langs = Gtk.Entry()
         self.custom_langs.set_placeholder_text("códigos IETF separados por comas, ej.: pt-BR, da, no")
@@ -1366,8 +1403,17 @@ class SubliminalWindow(Gtk.ApplicationWindow):
             "Déjalo vacío para usar todos los disponibles."
         )
         self.providers_entry.get_accessible().set_name("Proveedores")
+        self.providers_button = Gtk.Button(label="Elegir proveedores…")
+        self.providers_button.set_tooltip_text(
+            "Elegir de una lista los proveedores que quieres consultar"
+        )
+        self.providers_button.get_accessible().set_name("Elegir proveedores de una lista")
+        self.providers_button.connect("clicked", lambda *_: self._show_providers_dialog())
+        providers_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        providers_row.pack_start(self.providers_entry, True, True, 0)
+        providers_row.pack_end(self.providers_button, False, False, 0)
         grid.attach(field_label("Proveedores"), 0, 0, 1, 1)
-        grid.attach(self.providers_entry, 1, 0, 3, 1)
+        grid.attach(providers_row, 1, 0, 3, 1)
 
         # Fila 1: casilla de Subdivx
         self.subdivx_available = ensure_bundled_providers()
@@ -1556,17 +1602,19 @@ class SubliminalWindow(Gtk.ApplicationWindow):
             ("Proveedor", 2, False),
             ("Puntos", 3, False),
             ("HI", 4, False),
-            ("Fuente", 5, False),
+            ("Descripción", 5, True),
         )
         for title, index, expand in columns:
             renderer = Gtk.CellRendererText()
-            renderer.set_property("ellipsize", Pango.EllipsizeMode.MIDDLE)
+            renderer.set_property("ellipsize", Pango.EllipsizeMode.END if title == "Descripción" else Pango.EllipsizeMode.MIDDLE)
             column = Gtk.TreeViewColumn(title, renderer, text=index)
             column.set_resizable(True)
             column.set_expand(expand)
             if title in ("Puntos", "HI"):
                 column.set_alignment(0.5)
                 renderer.set_property("xalign", 0.5)
+            elif title == "Descripción":
+                renderer.set_property("ellipsize", Pango.EllipsizeMode.END)
             self.results_view.append_column(column)
 
         self.results_view.get_accessible().set_name("Resultados de la búsqueda")
@@ -1613,7 +1661,7 @@ class SubliminalWindow(Gtk.ApplicationWindow):
 
         status_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         status_box.set_hexpand(True)
-        self.status_label = Gtk.Label(label="Listo")
+        self.status_label = Gtk.Label(label=NO_MOVIES_STATUS)
         self.status_label.set_xalign(0)
         self.status_label.set_ellipsize(Pango.EllipsizeMode.END)
         self.status_label.get_style_context().add_class("status-label")
@@ -1641,7 +1689,7 @@ class SubliminalWindow(Gtk.ApplicationWindow):
         self.stop_button.set_sensitive(False)
         self.open_folder_button = self._button(
             "Abrir carpeta", "folder-open-symbolic", self._open_last_folder,
-            tooltip="Abrir la carpeta de los últimos subtítulos guardados",
+            tooltip="Abrir la carpeta del vídeo o de los últimos subtítulos guardados",
         )
         self.open_folder_button.set_sensitive(False)
 
@@ -1837,7 +1885,7 @@ class SubliminalWindow(Gtk.ApplicationWindow):
     def _update_paths_status(self) -> None:
         count = len(self.paths)
         if count == 0:
-            self._update_status("Listo")
+            self._update_status(NO_MOVIES_STATUS)
         elif count == 1:
             self._update_status("1 elemento")
         else:
@@ -1930,8 +1978,32 @@ class SubliminalWindow(Gtk.ApplicationWindow):
         self._update_paths_status()
 
     def _clear_paths(self) -> None:
+        if self._busy or not self.paths:
+            return
+        count = len(self.paths)
+        dialog = Gtk.MessageDialog(
+            transient_for=self,
+            modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            buttons=Gtk.ButtonsType.NONE,
+            text="¿Vaciar la lista de vídeos?",
+        )
+        word = "elemento" if count == 1 else "elementos"
+        dialog.format_secondary_text(
+            f"Se quitarán {count} {word} de la lista y los resultados de búsquedas previas. "
+            "No se borra ningún archivo."
+        )
+        dialog.add_buttons("Cancelar", Gtk.ResponseType.CANCEL, "Vaciar lista", Gtk.ResponseType.ACCEPT)
+        accept = dialog.get_widget_for_response(Gtk.ResponseType.ACCEPT)
+        if accept is not None:
+            accept.get_style_context().add_class("destructive-action")
+        response = dialog.run()
+        dialog.destroy()
+        if response != Gtk.ResponseType.ACCEPT:
+            return
         self.paths.clear()
         self.files_store.clear()
+        self._clear_results()
         self.drop_hint.set_markup(EMPTY_FILES_MARKUP)
         self.drop_hint.set_visible(True)
         self._update_files_controls()
@@ -2177,10 +2249,10 @@ class SubliminalWindow(Gtk.ApplicationWindow):
             language = "?"
         provider = subtitle.provider_name or "?"
         hi = "sí" if subtitle.hearing_impaired else "no"
-        source = "HI" if subtitle.hearing_impaired else ("extranjero" if subtitle.foreign_only else "estándar")
+        description = subtitle_description(subtitle)
         item = {"video": video, "subtitle": subtitle, "options": Options()}
         self.results.append(item)
-        self.results_store.append([name, language, provider, int(score), hi, source, item])
+        self.results_store.append([name, language, provider, int(score), hi, description, item])
         self._update_results_tab()
 
     def _update_results_tab(self) -> None:
@@ -2251,6 +2323,95 @@ class SubliminalWindow(Gtk.ApplicationWindow):
         )
         dialog.run()
         dialog.destroy()
+
+    def _show_providers_dialog(self) -> None:
+        """Diálogo con casillas para elegir proveedores sin memorizar nombres."""
+        available = available_providers(use_subdivx=False)
+        raw = self.providers_entry.get_text().strip()
+        current = [p.strip() for p in re.split(r"[,\s]+", raw) if p.strip()]
+        current = [p for p in current if p != SUBDIVX_PROVIDER]
+        all_selected = not raw
+        extra = [p for p in current if p not in available]
+        names = list(available) + extra
+
+        dialog = Gtk.Dialog(title="Elegir proveedores", transient_for=self, modal=True)
+        dialog.add_buttons("Cancelar", Gtk.ResponseType.CANCEL, "Aplicar", Gtk.ResponseType.OK)
+        dialog.set_default_size(540, 460)
+        dialog.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+
+        area = dialog.get_content_area()
+        area.set_spacing(8)
+        area.set_margin_top(14)
+        area.set_margin_bottom(10)
+        area.set_margin_start(16)
+        area.set_margin_end(16)
+
+        intro = Gtk.Label()
+        intro.set_markup(
+            "<b>Marca los proveedores que quieres consultar.</b>\n"
+            "Si los marcas todos se usarán todos los disponibles (incluido Subdivx si su "
+            "casilla está activa). Para usar solo Subdivx, desmarca todos los demás."
+        )
+        intro.set_line_wrap(True)
+        intro.set_xalign(0)
+        intro.set_max_width_chars(70)
+        area.pack_start(intro, False, False, 0)
+
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_shadow_type(Gtk.ShadowType.IN)
+        scroller.set_min_content_height(220)
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        inner.set_margin_top(8)
+        inner.set_margin_bottom(8)
+        inner.set_margin_start(10)
+        inner.set_margin_end(10)
+        checks: dict[str, Gtk.CheckButton] = {}
+        for name in names:
+            description = PROVIDER_INFO.get(name, "")
+            label = f"{name} — {description}" if description else name
+            check = Gtk.CheckButton(label=label)
+            check.set_active(all_selected or name in current)
+            checks[name] = check
+            inner.pack_start(check, False, False, 0)
+        scroller.add(inner)
+        area.pack_start(scroller, True, True, 0)
+
+        quick_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        select_all = Gtk.Button(label="Seleccionar todos")
+        select_none = Gtk.Button(label="Quitar todos")
+        select_all.connect("clicked", lambda *_: [c.set_active(True) for c in checks.values()])
+        select_none.connect("clicked", lambda *_: [c.set_active(False) for c in checks.values()])
+        quick_row.pack_start(select_all, False, False, 0)
+        quick_row.pack_start(select_none, False, False, 0)
+        hint = Gtk.Label(label="Subdivx se controla con su propia casilla en Opciones.")
+        hint.set_xalign(0)
+        hint.set_line_wrap(True)
+        hint.get_style_context().add_class("empty-state")
+        quick_row.pack_start(hint, True, True, 0)
+        area.pack_start(quick_row, False, False, 0)
+
+        area.show_all()
+        while True:
+            if dialog.run() != Gtk.ResponseType.OK:
+                dialog.destroy()
+                return
+            selected = [name for name, check in checks.items() if check.get_active()]
+            if not selected:
+                if not self.subdivx_check.get_active():
+                    dialog.destroy()
+                    self._alert(
+                        "Selecciona al menos un proveedor o activa «Incluir Subdivx» en Opciones."
+                    )
+                    return
+                self.providers_entry.set_text(SUBDIVX_PROVIDER)
+            elif selected == available:
+                self.providers_entry.set_text("")
+            else:
+                self.providers_entry.set_text(", ".join(selected))
+            dialog.destroy()
+            return
 
     def _show_subdivx_config(self) -> None:
         """Diálogo para pegar la cookie de Subdivx (Cloudflare), probarla y guardarla."""
